@@ -13,13 +13,13 @@ class Agent:
             {
                 "type": "function",
                 "name": "list_files_in_dir",
-                "description": "Lista los archivos que existen en un directorio dado (por defecto es el directorio actual)",
+                "description": "Lists the files that exist in a given directory (the current directory by default).",
                 "parameters": {
                     "type": "object",
                     "properties": {
                         "directory": {
                             "type": "string",
-                            "description": "Directorio para listar (opcional). Por defecto es el directorio actual"
+                            "description": "Directory to list (optional). By default, it is the current directory."
                         }
                     },
                     "required": []
