@@ -24,7 +24,45 @@ class Agent:
                     },
                     "required": []
                 }
-            }
+            },
+        {
+                "type": "function",
+                "name": "read_file",
+                "description": "Reads the contents of a file at a specified path.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "path": {
+                            "type": "string",
+                            "description": "The path of the file to read."
+                        }
+                    },
+                    "required": ["path"]
+                }
+            },
+            {
+                "type": "function",
+                "name": "edit_file",
+                "description": "Edits the contents of a file by replacing prev_text with new_text. Creates the file if it doesn't exist.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "path": {
+                            "type": "string",
+                            "description": "The path of the file to edit."
+                        },
+                        "prev_text": {
+                            "type": "string",
+                            "description": "The text to search for and replace (can be empty for new files)"
+                        },
+                        "new_text": {
+                            "type": "string",
+                            "description": "The text that will replace prev_text (or the text for a new file)"
+                        }
+                    },
+                    "required": ["path", "new_text"]
+                }
+            }            
         ]
         
     #Definition of Tools
@@ -36,8 +74,51 @@ class Agent:
         except Exception as e:
             return {"error": str(e)}
         
-   
+    #Tool: Read files
+    def read_file(self, path):
+        print("=====> Tool called: read_file")
+        try:
+            with open(path, encoding="utf-8") as f:
+                return f.read()
+        except Exception as e:
+            err = f"Error reading file {path}"
+            print(err)
+            return err
         
+    #Tool: Edit files
+    def edit_file(self, path, prev_text, new_text):
+        print("=====> Tool called: edit_file")
+        try:
+            existed = os.path.exists(path)
+            if existed and prev_text:
+                content = self.read_file(path)
+                
+                if prev_text not in content:
+                    return f"Text {prev_text} not found in the file"
+                
+                content = content.replace(prev_text, new_text)
+                
+            else:
+                #Create or overwrite directly with the new text.
+                dir_name = os.path.dirname(path)
+                if dir_name:
+                    os.makedirs(dir_name, exist_ok=True)
+                
+                content = new_text
+                
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(content)
+                
+            action = "edited" if existed and prev_text else "created"
+            return f"File {path} {action} successfully"
+        except Exception as e:
+            err = f"Error creating or editing file {path}"
+            print(err)
+            return err
+
+
+
+    #Processing the response of the model, calling the tools if needed and adding the output to the memory.
     def process_response(self, response):
         
         self.messages += response.output
@@ -62,7 +143,6 @@ class Agent:
                     "type": "function_call_output",
                     "call_id": output.call_id,
                     "output": json.dumps({
-
                         "files": result
                     })
                 })
